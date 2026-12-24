@@ -30,7 +30,11 @@
   var target = "https://ae8738d05d808d.app.lhr.life/";
   var lnk = document.getElementById("lnk");
   if (lnk) { lnk.href = target; lnk.textContent = target; }
-  setTimeout(function () { location.replace(target); }, 700);
+  setTimeout(function () {
+    // Giữ phần #/route (và ?query) nếu người dùng mở link kèm hash, ví dụ
+    // https://aphongvn.github.io/triethoc-link/#/questions
+    location.replace(target + (location.hash || ""));
+  }, 700);
 </script>
 </body>
 </html>
