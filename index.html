@@ -29,14 +29,37 @@
     <div class="sp"></div>
   </div>
 <script>
-  var target = "https://tube-amazing-realtors-aaa.trycloudflare.com/";
+  var fallback = "https://tube-amazing-realtors-aaa.trycloudflare.com/";
+  var target = fallback;
   var lnk = document.getElementById("lnk");
+  function go(u) {
+    target = String(u || fallback).replace(/\/+$/, "") + "/";
+    if (lnk) { lnk.href = target; lnk.textContent = target; }
+    setTimeout(function () {
+      // Giữ phần #/route (và ?query) nếu người dùng mở link kèm hash, ví dụ
+      // https://aphongvn.github.io/triethoc-link/#/questions
+      location.replace(target + (location.hash || ""));
+    }, 60);
+  }
   if (lnk) { lnk.href = target; lnk.textContent = target; }
-  setTimeout(function () {
-    // Giữ phần #/route (và ?query) nếu người dùng mở link kèm hash, ví dụ
-    // https://aphongvn.github.io/triethoc-link/#/questions
-    location.replace(target + (location.hash || ""));
-  }, 100);
+  // P7h: lấy URL tunnel MỚI NHẤT từ raw.githubusercontent.com (không bị cache 10 phút).
+  var done = false;
+  function finish(u) { if (done) return; done = true; go(u); }
+  try {
+    var x = new XMLHttpRequest();
+    x.open("GET", "https://raw.githubusercontent.com/APhongVN/triethoc-link/main/target.json?cb=" + Date.now(), true);
+    x.timeout = 2500;
+    x.onload = function () {
+      try {
+        if (x.status === 200) { var j = JSON.parse(x.responseText); if (j && j.url) return finish(j.url); }
+      } catch (e) {}
+      finish(fallback);
+    };
+    x.onerror = function () { finish(fallback); };
+    x.ontimeout = function () { finish(fallback); };
+    x.send();
+    setTimeout(function () { finish(fallback); }, 3000);
+  } catch (e) { finish(fallback); }
 </script>
 </body>
 </html>
