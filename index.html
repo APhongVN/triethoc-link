@@ -25,11 +25,11 @@
     <h1>TRIẾT HỌC MÁC – LÊNIN</h1>
     <p>Web ôn thi kết thúc học phần · ĐH Bách khoa ĐHQG Đà Nẵng</p>
     <p>Đang chuyển tới máy chủ…</p>
-    <p>Nếu không tự chuyển: <a id="lnk" href="https://influenced-specialties-rover-fruit.trycloudflare.com/">mở web</a></p>
+    <p>Nếu không tự chuyển: <a id="lnk" href="https://kbbzzj-ip-14-191-247-173.tunnelmole.net/">mở web</a></p>
     <div class="sp"></div>
   </div>
 <script>
-  var fallback = "https://influenced-specialties-rover-fruit.trycloudflare.com/";
+  var fallback = "https://kbbzzj-ip-14-191-247-173.tunnelmole.net/";
   var target = fallback;
   var lnk = document.getElementById("lnk");
   function go(u) {
@@ -42,24 +42,59 @@
     }, 60);
   }
   if (lnk) { lnk.href = target; lnk.textContent = target; }
-  // P7h: lấy URL tunnel MỚI NHẤT từ raw.githubusercontent.com (không bị cache 10 phút).
-  var done = false;
-  function finish(u) { if (done) return; done = true; go(u); }
+  // P7h + P8g: lấy URL tunnel MỚI NHẤT từ HAI nguồn (raw.githubusercontent.com
+  // max-age=300 và api.github.com max-age=60), chọn bản có updatedAt mới hơn để
+  // giảm thời gian trễ sau khi đổi tunnel.
+  var best = null;
+  function consider(urlStr, updatedAt) {
+    var u = String(urlStr || "").replace(/\/+$/, "");
+    if (!u) return;
+    var ts = Date.parse(updatedAt || "") || 0;
+    if (!best || ts >= best.ts) best = { url: u, ts: ts };
+  }
+  var finished = false;
+  function finishOnce() {
+    if (finished) return;
+    finished = true;
+    go(best && best.url ? best.url : fallback);
+  }
+  var pending = 2;
+  function oneDone() { pending--; if (pending <= 0) finishOnce(); }
   try {
     var x = new XMLHttpRequest();
     x.open("GET", "https://raw.githubusercontent.com/APhongVN/triethoc-link/main/target.json?cb=" + Date.now(), true);
     x.timeout = 2500;
     x.onload = function () {
-      try {
-        if (x.status === 200) { var j = JSON.parse(x.responseText); if (j && j.url) return finish(j.url); }
-      } catch (e) {}
-      finish(fallback);
+      try { if (x.status === 200) { var j = JSON.parse(x.responseText); if (j && j.url) consider(j.url, j.updatedAt); } } catch (e) {}
+      oneDone();
     };
-    x.onerror = function () { finish(fallback); };
-    x.ontimeout = function () { finish(fallback); };
+    x.onerror = oneDone;
+    x.ontimeout = oneDone;
     x.send();
-    setTimeout(function () { finish(fallback); }, 3000);
-  } catch (e) { finish(fallback); }
+  } catch (e) { oneDone(); }
+  try {
+    var y = new XMLHttpRequest();
+    y.open("GET", "https://api.github.com/repos/APhongVN/triethoc-link/contents/target.json?ref=main&t=" + Date.now(), true);
+    y.setRequestHeader("Accept", "application/vnd.github+json");
+    y.timeout = 2500;
+    y.onload = function () {
+      try {
+        if (y.status === 200) {
+          var r = JSON.parse(y.responseText);
+          if (r && r.content) {
+            var txt = decodeURIComponent(escape(atob(String(r.content).replace(/\s+/g, ""))));
+            var j2 = JSON.parse(txt);
+            if (j2 && j2.url) consider(j2.url, j2.updatedAt);
+          }
+        }
+      } catch (e) {}
+      oneDone();
+    };
+    y.onerror = oneDone;
+    y.ontimeout = oneDone;
+    y.send();
+  } catch (e) { oneDone(); }
+  setTimeout(finishOnce, 3000);
 </script>
 </body>
 </html>
